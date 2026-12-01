@@ -102,9 +102,55 @@ http://127.0.0.1:8080. Мониторинг доступен на http://127.0.0
 - ставит расширение `pg_trgm` в схему `public`;
 - для каждого сервиса создаёт роль и схему с именем сервиса (`identity`, `events`, `ticketing`, `moderation`, `notifications`), владелец схемы — роль сервиса, `search_path` = `<схема>, public`.
 
-Роль сервиса не видит чужие схемы и не пишет в `public`. Скрипт не запускается повторно, если том `postgres-data` уже есть: после изменения `init.sh` или паролей БД выполните `docker compose down -v`.
+Роль сервиса не видит чужие схемы и не пишет в `public`. Скрипт выполняется только
+при создании пустого тома `postgres-data`. На существующей базе применяйте изменения
+схем миграциями, а пароль меняйте у существующей роли PostgreSQL и в `.env`.
 
 Порты PostgreSQL, RabbitMQ и Redis на хост не публикуются. Подключиться к базе: `docker compose exec postgres psql -U postgres -d tusumba`.
+
+### Резервные копии PostgreSQL
+
+Таймер сохраняет согласованный архив базы `tusumba` каждый день в 03:00 по
+Новосибирску. Каталог `/var/backups/tusumba/postgres` доступен пользователю
+`tusumba`, архивы имеют права `600`. Копии старше 14 суток удаляются после
+успешной записи и проверки нового архива. Каталог расположен на сервере стенда.
+
+Установка из `/opt/tusumba/deploy`:
+
+```bash
+sudo install -d -m 0700 -o tusumba -g tusumba /var/backups/tusumba/postgres
+sudo install -D -m 0755 scripts/backup-postgres.sh /usr/local/libexec/tusumba/backup-postgres.sh
+sudo install -D -m 0755 scripts/verify-postgres-backup.sh /usr/local/libexec/tusumba/verify-postgres-backup.sh
+sudo install -m 0644 server/tusumba-backup.service server/tusumba-backup.timer /etc/systemd/system/
+sudo systemctl daemon-reload
+sudo systemctl start tusumba-backup.service
+sudo systemctl enable --now tusumba-backup.timer
+systemctl list-timers tusumba-backup.timer
+journalctl -u tusumba-backup.service -n 10
+```
+
+Для проверки восстановления укажите путь к архиву из журнала службы:
+
+```bash
+sudo -u tusumba /usr/local/libexec/tusumba/verify-postgres-backup.sh "$archive"
+```
+
+Скрипт загружает архив во временный контейнер PostgreSQL 16 без сети, проверяет
+владельцев схем, права подключения, расширение `pg_trgm` и чтение контрольных
+таблиц. После проверки удаляются только созданные скриптом контейнер и том.
+
+Для восстановления в новом окружении сначала подготовьте отдельный PostgreSQL 16.
+Создайте в нём роли из `postgres/init.sh` с паролями из защищённого `.env` и
+их исходным `search_path`. Архив содержит данные, объекты и привилегии базы.
+Роли кластера и их пароли берутся из конфигурации окружения. В новом экземпляре
+оставьте базу `postgres` для подключения и выполните из неё создание `tusumba`
+из архива. Перед переключением сервисов проверьте владельцев схем и контрольные
+данные теми же запросами, что использует скрипт проверки.
+
+```bash
+sudo docker exec -i "$recovery_container" pg_restore --create --exit-on-error \
+  --username=postgres --dbname=postgres < "$archive"
+```
 
 ### Переменные окружения
 
