@@ -36,7 +36,7 @@
 2. Создайте `.env` из примера и при необходимости поменяйте пароли:
 
    ```bash
-   cp .env.example .env
+   install -m 600 .env.example .env
    ```
 
    Затем создайте ключи JWT для стенда:
@@ -153,6 +153,17 @@ sudo docker exec -i "$recovery_container" pg_restore --create --exit-on-error \
 ```
 
 ### Переменные окружения
+### Секреты и переменные окружения
+
+Храните значения в `.env` конкретного окружения. Каталог `secrets/` должен иметь права
+`700`, а `.env`, ключи JWT и резервные копии `.env` — `600`. Владельцем на стенде
+для рабочих файлов является `tusumba`. В git добавляйте только шаблон `.env.example`
+с именами переменных и локальными примерами.
+
+Проверяйте Compose командой `docker compose config --quiet`: полный вывод `config`
+и `docker inspect` может содержать значения переменных. Передавайте токены и пароли
+в заголовках авторизации или теле запроса согласно API. URL и логи не подходят
+для передачи секретов.
 
 Все переменные лежат в `.env.example`. Без обязательных `docker compose` не запустится и назовёт недостающую.
 
@@ -185,6 +196,22 @@ sudo docker exec -i "$recovery_container" pg_restore --create --exit-on-error \
 | остальное под `/v1/events`, `/v1/clubs`, `/v1/team-invitations` | `events` |
 
 Новый внешний путь сервиса нужно добавить в `map $uri $backend` в `nginx/default.conf`, иначе шлюз вернёт 404.
+
+### Ограничение запросов
+
+Шлюз считает запросы по IP клиента. Основной домен и домены сервисов используют
+общий счётчик для каждого лимита.
+
+| Запросы | Частота на IP | Краткий всплеск (`burst`) |
+|---|---:|---:|
+| `/v1/...` | 20 в секунду | 40 сверх текущей нормы |
+| `POST /v1/auth/login` и `POST /v1/auth/register` вместе | 30 в минуту | 12 сверх текущей нормы |
+
+Для входа и регистрации действуют оба лимита. После исчерпания запаса nginx
+возвращает `429` без ожидания. Проверки `/health`, Swagger, статика и платёжные
+вебхуки в эти счётчики не входят. Параметры `rate` и `burst` задаются в
+`nginx/default.conf`. Журнал доступа шлюза содержит статус и результат применения
+лимита, без URL, заголовков и тела запроса.
 
 ## Тестовые данные
 
@@ -338,7 +365,7 @@ journalctl -u tusumba-update -n 100
 3. Создайте `.env` и ключи JWT:
 
    ```bash
-   sudo -u tusumba cp .env.example .env
+   sudo -u tusumba install -m 600 .env.example .env
    sudo -u tusumba ./scripts/dev-keys.sh
    ```
 
@@ -350,7 +377,7 @@ journalctl -u tusumba-update -n 100
    SERVICE_DOMAINS=id.tusumba.ru events.tusumba.ru ticketing.tusumba.ru moderation.tusumba.ru notifications.tusumba.ru
    ```
 
-   `COMPOSE_FILE` подключает `docker-compose.prod.yml` ко всем командам `docker compose` в этом каталоге. `.env` и `secrets/` должны быть доступны только пользователю `tusumba` (`chmod 600`).
+   `COMPOSE_FILE` подключает `docker-compose.prod.yml` ко всем командам `docker compose` в этом каталоге. Используйте права `600` для `.env` и файлов ключей и `700` для каталога `secrets/`.
 
 4. Поднимите стенд первый раз:
 
