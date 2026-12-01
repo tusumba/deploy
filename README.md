@@ -57,6 +57,25 @@
 
 Шлюз: http://localhost:8080 (порт задаёт `HTTP_PORT`). Проверка шлюза: `curl http://localhost:8080/health`.
 
+### Локальный стенд с веб-клиентом
+
+Для запуска с веб-клиентом и сервисами добавьте в `.env`:
+
+```dotenv
+COMPOSE_PROJECT_NAME=tusumba-stand-19459
+COMPOSE_FILE=docker-compose.yml:docker-compose.stand.yml
+```
+
+В соседнем каталоге `web` должна быть версия клиента с `Dockerfile` и `package.json`.
+Для предпросмотра используется `web` из `feature/19450-web-registration`,
+`moderation-service` из `feature/19430-my-complaints` и `ticketing-service` из
+`feature/19433-friends-going`. В Events к `main` добавлены внутренние маршруты
+из `feature/19428-internal-versions`, используемые для записей и жалоб.
+
+Команда `docker compose up -d --build --wait` поднимает веб-клиент и API на
+http://127.0.0.1:8080. Мониторинг доступен на http://127.0.0.1:8081.
+Для тестовых аккаунтов задайте `SEED_PASSWORD` в `.env` и запустите `./scripts/seed.sh`.
+
 Мониторинг: http://localhost:8081, логи: http://localhost:8081/logs/. Логин и пароль — `OPS_USER` и `OPS_PASSWORD` из `.env`.
 
 Остановить: `docker compose down`. Удалить ещё и данные PostgreSQL, RabbitMQ и Redis: `docker compose down -v`.
