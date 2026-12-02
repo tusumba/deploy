@@ -179,7 +179,15 @@ services:
     <<: *service
     build: ../notifications-service
     image: tusumba/notifications-service:local
-    environment: *notifications-env
+    environment:
+      <<: *notifications-env
+      SMTP_HOST: ${SMTP_HOST:-}
+      SMTP_PORT: ${SMTP_PORT:-}
+      SMTP_SECURITY: ${SMTP_SECURITY:-starttls}
+      SMTP_FROM_ADDRESS: ${SMTP_FROM_ADDRESS:-}
+      SMTP_USERNAME: ${SMTP_USERNAME:-}
+      SMTP_PASSWORD: ${SMTP_PASSWORD:-}
+      SMTP_TIMEOUT: ${SMTP_TIMEOUT:-10}
     depends_on:
       <<: *service-deps
       notifications-migrate:

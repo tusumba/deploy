@@ -183,6 +183,11 @@ sudo docker exec -i "$recovery_container" pg_restore --create --exit-on-error \
 
 Сервисы получают `SERVICE_NAME`, `ENVIRONMENT`, `LOG_LEVEL`, `DATABASE_URL`, `RABBITMQ_URL`, `REDIS_URL`, `JWT_PUBLIC_KEY` и `SERVICE_TOKEN`. Последние два читает `tusumba-common`: без них сервис стартует, но запросы с токеном и вызовы `/internal` отвечают 500, поэтому `docker compose` без них не запускается.
 
+Переменные `SMTP_*` передаются контейнеру Notifications. Укажите адрес сервера и отправителя
+в `.env`, чтобы использовать тестовую команду `docker compose exec notifications python -m
+app.send_test_email`. Для SMTP с аутентификацией используйте `starttls` или `tls`; логин и
+пароль задаются вместе. Без SMTP сервис продолжает работать с настройками и push.
+
 ### Шлюз nginx
 
 Конфигурация: `nginx/default.conf`. Шлюз проксирует `/v1/...` и `/webhooks/payments` в сервис-владелец пути, пробрасывает `X-Request-ID` клиента или создаёт новый. Пути `/internal` и всё, что не описано в маршрутах, возвращают 404.
