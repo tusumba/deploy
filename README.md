@@ -188,6 +188,38 @@ sudo docker exec -i "$recovery_container" pg_restore --create --exit-on-error \
 app.send_test_email`. Для SMTP с аутентификацией используйте `starttls` или `tls`; логин и
 пароль задаются вместе. Без SMTP сервис продолжает работать с настройками и push.
 
+### Push через Firebase на стенде
+
+Используйте файл учётных данных сервисного аккаунта из того же проекта Firebase,
+что и Android-приложение. Аккаунту нужно разрешение `cloudmessaging.messages.create`.
+При развёртывании на Linux положите файл в игнорируемый каталог `secrets/`:
+
+```bash
+install -d -m 0700 secrets
+sudo install -o 10001 -m 0400 /путь/к/файлу/firebase.json secrets/firebase-credentials.json
+```
+
+Compose монтирует файл только для чтения в `notifications`. UID `10001` совпадает с
+пользователем контейнера. В `.env` стенда укажите путь и добавьте Firebase к существующему
+списку Compose-файлов:
+
+```dotenv
+FIREBASE_CREDENTIALS_FILE=./secrets/firebase-credentials.json
+COMPOSE_FILE=docker-compose.yml:docker-compose.prod.yml:docker-compose.firebase.yml
+```
+
+Проверьте конфигурацию и пересоздайте контейнер Notifications:
+
+```bash
+docker compose config --quiet
+docker compose up -d --force-recreate notifications
+```
+
+Для проверки зарегистрируйте на стенде тестовое Android-устройство с включённым push.
+Выполните `docker compose exec notifications python -m app.send_test_push <user_id>` и
+проверьте уведомление на устройстве. Для проверки обработки событий пригласите этого
+пользователя в команду мероприятия и проверьте, что пришёл push о приглашении.
+
 ### Шлюз nginx
 
 Конфигурация: `nginx/default.conf`. Шлюз проксирует `/v1/...` и `/webhooks/payments` в сервис-владелец пути, пробрасывает `X-Request-ID` клиента или создаёт новый. Пути `/internal` и всё, что не описано в маршрутах, возвращают 404.

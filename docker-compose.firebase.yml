@@ -1,0 +1,11 @@
+services:
+  notifications:
+    environment:
+      GOOGLE_APPLICATION_CREDENTIALS: /run/secrets/firebase-credentials.json
+    secrets:
+      - source: firebase-credentials
+        target: firebase-credentials.json
+
+secrets:
+  firebase-credentials:
+    file: ${FIREBASE_CREDENTIALS_FILE:?Укажите путь к файлу учётных данных Firebase}
