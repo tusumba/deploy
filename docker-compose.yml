@@ -143,7 +143,10 @@ services:
     <<: *service
     build: ../ticketing-service
     image: tusumba/ticketing-service:local
-    environment: *ticketing-env
+    environment:
+      <<: *ticketing-env
+      YOOKASSA_TEST_SHOP_ID: ${YOOKASSA_TEST_SHOP_ID:-}
+      YOOKASSA_TEST_SECRET_KEY: ${YOOKASSA_TEST_SECRET_KEY:-}
     depends_on:
       <<: *service-deps
       ticketing-migrate:
