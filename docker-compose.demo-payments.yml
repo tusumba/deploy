@@ -1,0 +1,7 @@
+# Подключается дополнительно только на демо-стенде с тестовым магазином ЮKassa.
+services:
+  ticketing:
+    environment:
+      PAYMENT_SHOP_ID: ${YOOKASSA_TEST_SHOP_ID:?required for demo checkout}
+      PAYMENT_SECRET_KEY: ${YOOKASSA_TEST_SECRET_KEY:?required for demo checkout}
+      PAYMENT_RETURN_URL: "https://${DOMAIN:?required for demo checkout}/?purchase_id={purchase_id}"
