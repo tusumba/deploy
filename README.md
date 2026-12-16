@@ -362,6 +362,20 @@ Dozzle читает логи через Docker API, поэтому к нему �
 
 nginx передаёт сервисам адрес клиента в `X-Real-IP` и `X-Forwarded-For` и исходную схему в `X-Forwarded-Proto`. Адресу из `X-Forwarded-For` nginx доверяет только от частных сетей, то есть от Caddy внутри сети Compose.
 
+### Оплата на демо-стенде
+
+Для оформления покупок через тестовый магазин ЮKassa добавьте `docker-compose.demo-payments.yml`
+в список `COMPOSE_FILE` в серверном `.env`. В окружении должны быть `DOMAIN`,
+`YOOKASSA_TEST_SHOP_ID` и `YOOKASSA_TEST_SECRET_KEY` тестового магазина.
+Файл передаёт эти реквизиты Ticketing для создания и подтверждения платежей. В ссылку
+возврата на демо-стенд он добавляет `purchase_id`.
+
+В настройках тестового магазина укажите `https://<DOMAIN>/webhooks/payments` и события
+`payment.waiting_for_capture`, `payment.succeeded` и `payment.canceled`.
+[Входящие уведомления ЮKassa](https://yookassa.ru/developers/using-api/webhooks)
+
+[Отчёт о демо-деплое и сквозной оплате #19737](reports/19737.md).
+
 ### Автодеплой
 
 Каждые 2 минуты systemd-таймер запускает `scripts/update.sh`. Скрипт:
